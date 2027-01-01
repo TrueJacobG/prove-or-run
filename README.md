@@ -2,7 +2,7 @@
 
 Skip only what you can prove, run everything else.
 
-Do AI agents need a new language to get fast feedback, or can a tool around Rust and TypeScript do the same? This is a small experiment, not a usable tool: it only understands the code that `bench/workload.py` generates.
+[Blood](https://github.com/anomalyco/blood) is a new language built to give AI agents fast feedback. Do we need a new language for that, or can a tool around Rust and TypeScript do the same? This is a small experiment, not a usable tool: it only understands the code that `bench/workload.py` generates.
 
 - [Results](RESULTS.md)
 - [Method and limits](METHOD.md)
