@@ -1,5 +1,5 @@
 """Edits that must fail. Each one passes first, then something changes. Usage: python3 probes_go.py"""
-import http.server, subprocess, tempfile, threading, time
+import http.server, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 from workload import *
 from loops import GOTOOL
@@ -210,7 +210,84 @@ def methods(p, ctx):
     append(p / 'm4/m4.go', 'type Box struct{}\nfunc (Box) Get() int { return spare() }\nfunc spare() int { return 1 }')
 
 
+def empty_prepare(p, ctx):
+    append(p / 'm8/m8.go', 'func Hook() {}')
+    test9(p, 'm8.Hook()\n' + DIRECT)
+
+
+def empty_change(p, ctx):
+    replace(p / 'm8/m8.go', 'func Hook() {}', 'func Hook() { panic("boom") }')
+
+
+def init_prepare(p, ctx):
+    """A function no test calls: it only runs while the package loads."""
+    append(p / 'm4/m4.go', 'var ready = load()\nfunc load() bool { return true }\nfunc Ready() bool { return ready }')
+    replace(p / 'm8/m8.go', 'import "demo/m7"', 'import "demo/m7"\nimport "demo/m4"')
+    append(p / 'm8/m8.go', 'func Check() bool { return m4.Ready() }')
+    test9(p, DIRECT + '\nif !m8.Check() { t.Fatal("bad") }')
+
+
+def init_change(p, ctx):
+    replace(p / 'm4/m4.go', 'func load() bool { return true }', 'func load() bool { return false }')
+
+
+def unlisted_env(p, ctx):
+    ctx['env']['PROBE_VALUE'] = 'ok'
+    body(lambda p, c: 'for _, v := range os.Environ() { if v == "PROBE_VALUE=no" { t.Fatal("bad") } }', 'os')(p, ctx)
+
+
+def reads_go(p, ctx):
+    """A test that reads source code as data: a function body is then part of its input."""
+    body(lambda p, c: 'b, _ := os.ReadFile("../m4/m4.go"); if strings.Contains(string(b), "spare marker") '
+                      '{ t.Fatal("bad") }', 'os', 'strings')(p, ctx)
+    append(p / 'm4/m4.go', 'func Spare() {}')
+
+
+def reads_go_change(p, ctx):
+    replace(p / 'm4/m4.go', 'func Spare() {}', 'func Spare() { /* spare marker */ }')
+
+
+def late(p, ctx):
+    """A goroutine that decides whether the test ever calls F9."""
+    ctx['flag'] = ctx['dir'] / 'flag'
+    ctx['flag'].write_text('no')
+    test9(p, f'done := make(chan bool)\ngo func() {{ b, _ := os.ReadFile("{ctx["flag"]}"); done <- string(b) == "call" }}()\n'
+             f'if <-done {{ {DIRECT} }}', ('os',))
+
+
+def late_change(p, ctx):
+    break_f5(p, ctx)
+    ctx['flag'].write_text('call')
+
+
+def dot_clock(p, ctx):
+    ctx['deadline'] = int(time.time()) + 45
+    (p / 'm9/extra_test.go').write_text('package m9\nimport "testing"\nimport . "time"\n'
+        f'func Test_extra(t *testing.T) {{ if Now().Unix() > {ctx["deadline"]} {{ t.Fatal("late") }} }}\n')
+
+
+def hidden_goroutine(p, ctx):
+    """sync.WaitGroup.Go starts a goroutine without a go statement."""
+    ctx['flag'] = ctx['dir'] / 'flag'
+    ctx['flag'].write_text('no')
+    test9(p, f'var wg sync.WaitGroup\nvar b []byte\nwg.Go(func() {{ b, _ = os.ReadFile("{ctx["flag"]}") }})\nwg.Wait()\n'
+             f'if string(b) == "call" {{ {DIRECT} }}', ('os', 'sync'))
+
+
+def zone(p, ctx):
+    ctx['env']['TZ'] = 'UTC'
+    body(lambda p, c: 'if Unix(0, 0).Hour() != 0 { t.Fatal("zone") }'.replace('Unix', 'time.Unix'), 'time')(p, ctx)
+
+
 PROBES = [
+    ('clock read through a dot import', dot_clock, wait),
+    ('goroutine started by WaitGroup.Go', hidden_goroutine, late_change),
+    ('time zone changes', zone, lambda p, c: c['env'].update(TZ='Asia/Tokyo')),
+    ('empty function gets a body', empty_prepare, empty_change),
+    ('function that runs only at load time', init_prepare, init_change),
+    ('environment read all at once', unlisted_env, lambda p, c: c['env'].update(PROBE_VALUE='no')),
+    ('test reads Go source', reads_go, reads_go_change),
+    ('goroutine and an outside file pick the path', late, late_change),
     ('line directive in the changed file', line_directive, break_f5),
     ('change inside a generic function', generic_prepare, generic_change),
     ('test inside the changed package', beside('m4'), break_f5),
@@ -264,12 +341,13 @@ def correct_edit_with_method(server):
 
 
 def main():
+    only = sys.argv[1:] and int(sys.argv[1])
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Answer)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    commands = {'go test': ['go', 'test', './...'], 'select': [GOTOOL, 'select'], 'slice': [GOTOOL, 'slice']}
+    commands = {'go test': ['go', 'test', './...'], **{m: [GOTOOL, m] for m in ('select', 'slice', 'record')}}
     print('| Change | ' + ' | '.join(commands) + ' |')
-    print('| --- | --- | --- | --- |', flush=True)
-    for number, (name, prepare, damage) in enumerate(PROBES):
+    print('| --- |' + ' --- |' * len(commands), flush=True)
+    for number, (name, prepare, damage) in enumerate(PROBES[:only or None]):
         row = []
         for mode, cmd in commands.items():
             with tempfile.TemporaryDirectory() as d:
@@ -285,6 +363,8 @@ def main():
                                           env={**gocache.env(Path(d) / 'cache'), **ctx['env']})
                 first = run(cmd)
                 assert first.returncode == 0, (name, mode, first.stdout[-800:], first.stderr[-800:])
+                # A second run must be stable before anything changes.
+                assert run(cmd).returncode == 0, (name, mode)
                 damage(p, ctx)
                 got = run(cmd).returncode
                 truth = run(['go', 'test', '-count=1', './...']).returncode
