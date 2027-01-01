@@ -2,3 +2,5 @@ target/
 __pycache__/
 .passes.db
 tools/node_modules/
+.passes.gob
+gotool/prove-or-run-go

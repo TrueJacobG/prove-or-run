@@ -17,6 +17,7 @@ def comparison(folder):
     print('# Cross-file benchmark\n')
     print('The two projects contain 10,000 and 100,000 application functions. Their test suites contain 1,100 and 11,000 tests. The measurements below are wall times on one Apple M2 Pro.\n')
     languages=dict(blood='Blood',rs='Rust',ts='TypeScript')
+    if any(r['lang']=='go' for r in build[0]):languages['go']='Go'
     for phase,label in [('runtime','Run including startup'),('startup','Startup and module loading'),('clean','Clean application build'),('rebuild','Application rebuild after one edit'),('warm','Unchanged application build')]:
         print('## '+label+'\n')
         rows=[]
