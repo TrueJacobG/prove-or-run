@@ -1,2 +1,22 @@
 # prove-or-run
-Experiment: can a tool give AI agents fast feedback in Rust and TypeScript, without a new language?
+
+Skip only what you can prove, run everything else.
+
+Do AI agents need a new language to get fast feedback, or can a tool around Rust and TypeScript do the same? This is a small experiment, not a usable tool: it only understands the code that `bench/workload.py` generates.
+
+- [Results](RESULTS.md)
+- [Method and limits](METHOD.md)
+- Blog series: [Why AI agents keep waiting](https://jakub.gradzewi.cz/blog/why-agents-wait), [How Blood links functions](https://jakub.gradzewi.cz/blog/how-blood-links-functions)
+
+## Run
+
+Needs Rust, Node, TypeScript 7, Python 3, `sqlite3` and [Blood](https://github.com/anomalyco/blood) on `PATH`.
+
+```sh
+npm ci --prefix tools --ignore-scripts
+cargo test --locked
+cargo build --locked --release
+mkdir -p data/mine
+sh bench/run.sh data/mine
+python3 bench/compare.py data/mine
+```
