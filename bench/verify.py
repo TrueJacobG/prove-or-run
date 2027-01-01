@@ -11,20 +11,22 @@ class WorkloadChecks(unittest.TestCase):
             edges=0
             for m in range(1000):
                 src=source(lang,m)
-                for name in re.findall(r'(?:function|fn) f(\d+)\(',src):
+                for name in re.findall(r'(?:function|fn|func) [fF](\d+)\(',src):
                     i=int(name)
                     self.assertNotIn(i,seen)
                     seen[i]=m
                     if i%100:
                         self.assertIn(dep(i),seen)
-                        self.assertIn(f'f{dep(i)}(x)',src)
+                        self.assertIn(f'{"F" if lang=="go" else "f"}{dep(i)}(x)',src)
                         edges+=int(seen[dep(i)]!=m)
-                cases=re.findall(r'test_(\d+)',src)
+                cases=re.findall(r'[tT]est_(\d+)',src)
                 tests+=len(cases)
+                if lang=='go' and m%10:
+                    self.assertIn(f'import "demo/m{m-1}"',src)
                 for n in cases:
                     self.assertEqual(seen[int(n)],m-1)
-                    self.assertIn(f'f{n}(7)',src)
-                if lang!='blood' and m%10:
+                    self.assertIn(f'{"F" if lang=="go" else "f"}{n}(7)',src)
+                if lang in ('ts','rs') and m%10:
                     self.assertEqual(len(re.findall('^(?:import|use) ',src,re.M)),110)
                     self.assertIn(f'm{m-1}',src)
             self.assertEqual(len(seen),100000)
@@ -46,6 +48,6 @@ class WorkloadChecks(unittest.TestCase):
             for edit in ['bug','broken','signature',(0,501),(1,501)]:
                 other=source(lang,0,edit).splitlines()
                 changed=[i for i,(before,after) in enumerate(zip(original,other)) if before!=after]
-                self.assertEqual(changed,[int(lang=='blood')+(0 if edit==(0,501) else 10)])
+                self.assertEqual(changed,[int(lang in ('blood','go'))+(0 if edit==(0,501) else 10)])
                 self.assertEqual(source(lang,1),source(lang,1,edit))
 if __name__=='__main__':unittest.main()

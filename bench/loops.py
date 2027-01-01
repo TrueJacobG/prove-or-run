@@ -1,16 +1,20 @@
 """One independent workspace/cache per candidate. Rotate order between edits."""
 from workload import *
+import gocache
 import subprocess,os,tempfile,re,sys,time,csv
 
 HERE=Path(__file__).resolve().parent
 RUN=HERE/'runner.cjs'
 TOOL=HERE.parent/'target/release/prove-or-run'
+GOTOOL=HERE.parent/'gotool/prove-or-run-go'
 
 def invoke(lang,mode,n,p,cache):
     def call(args):
-        return subprocess.run(args,cwd=p,env={**os.environ,'BLOOD_CACHE_DIR':str(cache.resolve())},text=True,capture_output=True,timeout=300)
+        return subprocess.run(args,cwd=p,env={**gocache.env(p.parent/(p.name+'.gocache')),'BLOOD_CACHE_DIR':str(cache.resolve())},text=True,capture_output=True,timeout=300)
     start=time.perf_counter()
-    if mode!='native':
+    if lang=='go':
+        r=call([GOTOOL,mode] if mode!='native' else ['go','test','./...'])
+    elif mode!='native':
         r=call([TOOL,lang,mode,str(n),RUN])
     elif lang=='blood':
         r=call(['blood','test','--offline'])
@@ -21,7 +25,31 @@ def invoke(lang,mode,n,p,cache):
         r=call(['cargo','test','--lib','--offline','--quiet'])
     return (time.perf_counter()-start)*1000,r.returncode,r.stdout+r.stderr
 
+def inspect_go(mode,case,n,rc,output):
+    """Go's tool runs everything on edits it cannot analyse, so those have no plan to check."""
+    if mode!='native' and case in ('shared','local','bug','repeat_bug'):
+        expected=11 if case=='shared' else 1
+        assert f'planned={expected} packages=10 unproven=0' in output,(mode,case,output[:300])
+    if case in ('broken','signature','bug','repeat_bug'):
+        err={'broken':'cannot use true','signature':'m1.go','bug':'bad_9','repeat_bug':'bad_9'}[case]
+        if rc==0 or err not in output:raise RuntimeError((mode,case,rc,output[:900]))
+        return 'type_error' if case in ('broken','signature') else 'test_failure',''
+    if rc!=0:raise RuntimeError((mode,case,rc,output[:900]))
+    # Packages that really ran print `ok` without `(cached)`; each test package has 110 tests.
+    ran=110*sum(1 for l in output.splitlines() if l.startswith('ok ') and '(cached)' not in l)
+    if mode=='native':return 'pass',ran
+    if case in ('noop','revert'):
+        assert 'cache hit' in output,output[:300]
+        return 'pass',0
+    if case=='cold':
+        assert ran==n*11,ran
+        return 'pass',ran
+    passed=output.count('--- PASS: ')
+    assert passed==(11 if case=='shared' else 1),(case,output[:900])
+    return 'pass',passed
+
 def inspect(lang,mode,case,n,rc,output):
+    if lang=='go':return inspect_go(mode,case,n,rc,output)
     if mode!='native' and case in ('shared','local','bug','repeat_bug','signature','broken'):
         expected=11 if case=='shared' else 1
         assert f'planned={expected} files=10' in output,(mode,case,output[:300])
@@ -57,13 +85,15 @@ def experiment(n,reps,out):
         root=Path(d)
         w=csv.writer(f)
         w.writerow(['step','edit','lang','mode','ms','status','executed'])
-        for lang,mode in configs:generate(root/(lang+mode),lang,n)
+        for lang,mode in configs:
+            generate(root/(lang+mode),lang,n)
+            if lang=='go':gocache.fresh(root/(lang+mode+'.gocache'))
         for step,(case,edit) in enumerate(seq):
             for j in range(len(configs)):
                 lang,mode=configs[(j+step)%len(configs)]
                 p=root/(lang+mode)
                 if case not in ('cold','noop','repeat_bug'):
-                    (p/f'm0.{lang}').write_text(source(lang,0,edit))
+                    (p/filename(lang,0)).write_text(source(lang,0,edit))
                 ms,rc,output=invoke(lang,mode,n,p,root/'bloodcache')
                 status,executed=inspect(lang,mode,case,n,rc,output)
                 w.writerow([step,case,lang,mode,round(ms,3),status,executed])
