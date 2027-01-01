@@ -6,7 +6,7 @@ Skip only what you can prove, run everything else.
 
 - [Results](RESULTS.md)
 - [Method and limits](METHOD.md)
-- Blog series: [Why AI agents keep waiting](https://jakub.gradzewi.cz/blog/why-agents-wait), [How Blood links functions](https://jakub.gradzewi.cz/blog/how-blood-links-functions)
+- Blog series: [Why AI agents keep waiting](https://jakub.gradzewi.cz/blog/why-agents-wait), [How Blood links functions](https://jakub.gradzewi.cz/blog/how-blood-links-functions), [Do agents need a new language?](https://jakub.gradzewi.cz/blog/blood-tooling) (about this experiment, out 5 January 2027)
 
 ## Run
 
