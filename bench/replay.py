@@ -56,7 +56,7 @@ def main(source, commits, out):
             repo, env = sides['native']
             counts = tests_by_package(repo)
             native_ms, native_rc, output = run(['go', 'test', './...'], repo, env)
-            ran = re.findall(r'^(?:ok|FAIL)\s+(\S+)(?!.*\(cached\))', output, re.M)
+            ran = re.findall(r'^(?:ok|FAIL)[ \t]+(\S+)(?!.*\(cached\))', output, re.M)
             native_tests = sum(counts.get(p, 0) for p in ran)
             repo_r, env_r = sides['record']
             record_ms, record_rc, record_out = run([str(TOOL), 'record'], repo_r, env_r)

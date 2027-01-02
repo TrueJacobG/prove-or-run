@@ -1,0 +1,42 @@
+commit,files,tests,native_ms,native_tests,native_ok,record_ms,record_tests,record_ok,truth_ok,reason
+248ccfffa4,cmp/compare_test.go cmp/example_test.go,11,3510,11,1,9260,11,1,1,no record for this toolchain and settings
+290a6a2396,cmp/report_slices.go,11,1010,7,1,2236,11,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+402949e813,cmp/compare_test.go cmp/report_reflect.go cmp/testdata/diffs,11,1027,7,1,1791,11,1,1,cmp/testdata/diffs changed
+395a0ac549,cmp/compare_test.go cmp/testdata/diffs,11,705,2,1,1258,11,1,1,cmp/testdata/diffs changed
+3ee52c8a56,cmp/cmpopts/equate.go cmp/compare_test.go cmp/path.go,11,1021,2,1,1896,11,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+9094ef9afa,README.md,11,102,0,1,786,11,1,1,README.md changed
+f1773ad7bd,cmp/internal/value/name.go cmp/internal/value/name_test.go cmp/testdata/diffs,11,1038,7,1,1826,11,1,1,cmp/testdata/diffs changed
+6faefd0594,cmp/compare_test.go cmp/report_slices.go cmp/testdata/diffs,11,1031,7,1,1757,11,1,1,cmp/testdata/diffs changed
+f59cd61478,.github/workflows/test.yml go.mod,11,1104,2,1,1692,11,1,1,.github/workflows/test.yml changed
+3242228551,cmp/compare.go cmp/compare_test.go cmp/internal/flags/toolchain_legacy.go cmp/internal/flags/toolchain_recent.go,11,1058,7,1,1895,11,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+039e37cba1,.github/workflows/test.yml cmp/cmpopts/errors_go113.go cmp/cmpopts/errors_xerrors.go cmp/export_panic.go cmp/export_unsafe.go cmp/internal/diff/debug_disable.go cmp/internal/diff/debug_enable.go cmp/internal/value/pointer_purego.go cmp/internal/value/pointer_unsafe.go,11,1443,7,1,1628,11,1,1,.github/workflows/test.yml changed
+79433ace28,.github/workflows/test.yml,11,182,0,1,799,11,1,1,.github/workflows/test.yml changed
+4664e24d52,cmp/compare.go cmp/compare_test.go cmp/report_reflect.go cmp/testdata/diffs,11,1066,7,1,2014,11,1,1,cmp/testdata/diffs changed
+71220fc3ca,cmp/cmpopts/example_test.go cmp/compare_test.go cmp/example_test.go cmp/report_compare.go cmp/report_reflect.go cmp/testdata/diffs,11,1137,7,1,2026,11,1,1,cmp/testdata/diffs changed
+63c2960be6,.github/workflows/test.yml cmp/cmpopts/errors_xerrors.go cmp/cmpopts/util_test.go go.mod go.sum,11,607,4,1,904,11,1,1,.github/workflows/test.yml changed
+f144a35ed4,cmp/cmpopts/equate.go cmp/cmpopts/errors_go113.go go.mod,11,1340,4,1,2145,11,1,1,go.mod changed
+a53d7e09b0,cmp/internal/value/zero.go cmp/internal/value/zero_test.go cmp/report_compare.go cmp/report_reflect.go,10,1207,6,1,2121,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+14ad8a02f3,cmp/cmpopts/equate.go cmp/cmpopts/sort.go cmp/cmpopts/struct_filter.go cmp/cmpopts/xform.go cmp/compare.go cmp/compare_test.go cmp/internal/diff/diff.go cmp/options.go cmp/path.go cmp/report_slices.go cmp/report_text.go,10,1098,9,1,2155,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+5dac6aa44b,cmp/options.go,10,378,0,1,1429,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+f36a68d19a,cmp/compare.go cmp/report_compare.go cmp/report_reflect.go cmp/report_slices.go,10,1080,6,1,1952,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+6606d4d51e,cmp/path.go,10,1086,6,1,1816,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+377d28384c,.github/workflows/test.yml cmp/cmpopts/util_test.go,10,254,0,1,809,10,1,1,.github/workflows/test.yml changed
+a97318bf65,cmp/compare_test.go cmp/report_slices.go cmp/testdata/diffs,10,1088,6,1,1911,10,1,1,cmp/testdata/diffs changed
+571a56ba78,cmp/export.go cmp/export_panic.go cmp/internal/value/pointer.go cmp/internal/value/pointer_purego.go cmp/options.go cmp/report_reflect.go,10,1089,6,1,2053,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+3bb304a854,.github/workflows/test.yml,10,167,0,1,774,10,1,1,.github/workflows/test.yml changed
+8cea5de50d,.github/workflows/test.yml,10,169,0,1,843,10,1,1,.github/workflows/test.yml changed
+8a3e8dd745,.github/workflows/test.yml,10,173,0,1,834,10,1,1,.github/workflows/test.yml changed
+e250a55e91,cmp/cmpopts/equate.go cmp/cmpopts/ignore.go cmp/cmpopts/sort.go cmp/cmpopts/xform.go cmp/compare.go cmp/example_test.go cmp/options.go cmp/path.go,10,1070,6,1,2028,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+c3ad8435e7,.github/workflows/test.yml cmp/cmpopts/equate.go cmp/cmpopts/util_test.go cmp/options.go,10,1299,6,1,1652,10,1,1,.github/workflows/test.yml changed
+391980c4b2,.github/workflows/test.yml cmp/cmpopts/sort.go cmp/cmpopts/util_test.go cmp/internal/function/func.go go.mod,10,1141,10,1,1770,10,1,1,.github/workflows/test.yml changed
+4dd3d63d69,cmp/cmpopts/example_test.go cmp/example_test.go,10,837,4,1,1625,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+9b12f366a9,cmp/options.go,10,1115,6,1,1982,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+8b25e2f7a4,.gitattributes,10,157,0,1,1112,10,1,1,.gitattributes changed
+34c9473539,cmp/compare_test.go,10,837,2,1,1510,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+b133f1f193,cmp/cmpopts/equate.go cmp/cmpopts/example_test.go cmp/cmpopts/ignore.go cmp/cmpopts/sort.go cmp/cmpopts/struct_filter.go cmp/cmpopts/util_test.go cmp/cmpopts/xform.go cmp/compare.go cmp/compare_test.go cmp/example_test.go cmp/internal/function/func_test.go cmp/internal/teststructs/project1.go cmp/internal/value/name.go cmp/internal/value/name_test.go cmp/internal/value/sort_test.go cmp/options.go cmp/options_test.go cmp/report_reflect.go cmp/report_text.go,10,851,0,1,2629,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+199ece66ef,.github/workflows/test.yml,10,230,0,1,887,10,1,1,.github/workflows/test.yml changed
+8b52b952d4,cmp/compare_test.go go.mod,10,1216,10,1,2144,10,1,1,go.mod changed
+cb6e62ef52,cmp/internal/function/func.go cmp/options.go,10,1085,7,1,1853,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+34ea041a09,cmp/cmpopts/equate.go cmp/compare.go cmp/internal/value/name.go,10,1096,6,1,2275,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+5deca1c7da,cmp/cmpopts/equate.go cmp/cmpopts/util_test.go,10,809,4,1,1568,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime
+d48f6b5daa,cmp/internal/function/func_test.go,10,402,1,1,879,10,1,1,cmp/cmpopts/example_test.go uses net; cmp/compare.go starts a goroutine; cmp/internal/diff/diff.go uses math/rand; cmp/internal/function/func.go uses runtime

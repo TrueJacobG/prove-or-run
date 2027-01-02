@@ -4,6 +4,8 @@ Go was added to the same experiment: the same generated program (10,000 and 100,
 
 ## Short answer
 
+A second mode records what each test package really runs, and was replayed over 100 real commits. It never gave a wrong verdict, and **it does not beat plain `go test`**. For Go, the built-in package cache is already hard to improve on. See [record mode](#record-mode-watch-what-the-tests-do).
+
 **On the generated program, plain `go test` is already faster than Blood at 100,000 functions**, with no tool at all. On real Go code, my tool can prove almost nothing, so it runs almost everything.
 
 Time from saving a one-line edit to the test result:
@@ -31,42 +33,54 @@ It is written in Go with `golang.org/x/tools` (`packages` and `ssa`), in [gotool
 
 ## Edits that should fail
 
-`python3 bench/probes_go.py`. Each project passes first, then one thing changes. `go test -count=1` confirms that every change really fails.
+`python3 bench/probes_go.py`. Each project passes first, then one thing changes. `go test -count=1` confirms that every change really fails. `record` is the second mode, described below.
 
-| Change | go test | select | slice |
-| --- | --- | --- | --- |
-| line directive in the changed file | fails | fails | fails |
-| change inside a generic function | fails | fails | fails |
-| test inside the changed package | fails | fails | fails |
-| external test of the changed package | fails | fails | fails |
-| file given by GOFLAGS=-overlay changes | fails | fails | fails |
-| call through a function value | fails | fails | fails |
-| call through an interface | fails | fails | fails |
-| call through reflect | fails | fails | fails |
-| call inside a closure | fails | fails | fails |
-| call inside t.Run | fails | fails | fails |
-| method on an embedded type | fails | fails | fails |
-| package variable changes | fails | fails | fails |
-| code in a blank variable | fails | fails | fails |
-| vet finding in an unused function | fails | fails | fails |
-| type error in an unused function | fails | fails | fails |
-| go.mod asks for a newer Go | fails | fails | fails |
-| GOFLAGS adds a build tag | fails | fails | fails |
-| local replace directive | fails | fails | fails |
-| file in testdata | fails | fails | fails |
-| file outside the module | **false pass** | fails | fails |
-| output of another program | **false pass** | fails | fails |
-| environment variable | fails | fails | fails |
-| clock passes a deadline | **false pass** | fails | fails |
-| network answer changes | **false pass** | fails | fails |
+| Change | go test | select | slice | record |
+| --- | --- | --- | --- | --- |
+| clock read through a dot import | **false pass** | fails | fails | fails |
+| goroutine started by WaitGroup.Go | fails | fails | fails | fails |
+| time zone changes | **false pass** | fails | fails | fails |
+| empty function gets a body | fails | fails | fails | fails |
+| function that runs only at load time | fails | fails | fails | fails |
+| environment read all at once | **false pass** | fails | fails | fails |
+| test reads Go source | fails | fails | fails | fails |
+| goroutine and an outside file pick the path | fails | fails | fails | fails |
+| line directive in the changed file | fails | fails | fails | fails |
+| change inside a generic function | fails | fails | fails | fails |
+| test inside the changed package | fails | fails | fails | fails |
+| external test of the changed package | fails | fails | fails | fails |
+| file given by GOFLAGS=-overlay changes | fails | fails | fails | fails |
+| call through a function value | fails | fails | fails | fails |
+| call through an interface | fails | fails | fails | fails |
+| call through reflect | fails | fails | fails | fails |
+| call inside a closure | fails | fails | fails | fails |
+| call inside t.Run | fails | fails | fails | fails |
+| method on an embedded type | fails | fails | fails | fails |
+| package variable changes | fails | fails | fails | fails |
+| code in a blank variable | fails | fails | fails | fails |
+| vet finding in an unused function | fails | fails | fails | fails |
+| type error in an unused function | fails | fails | fails | fails |
+| go.mod asks for a newer Go | fails | fails | fails | fails |
+| GOFLAGS adds a build tag | fails | fails | fails | fails |
+| local replace directive | fails | fails | fails | fails |
+| file in testdata | fails | fails | fails | fails |
+| file outside the module | **false pass** | fails | fails | fails |
+| output of another program | **false pass** | fails | fails | fails |
+| environment variable | fails | fails | fails | fails |
+| clock passes a deadline | **false pass** | fails | fails | fails |
+| network answer changes | **false pass** | fails | fails | fails |
 
-Plain `go test` reports a cached pass in four cases: a file outside the module, the output of another program, the clock and the network. The tool runs those tests every time, because it cannot prove them.
+Plain `go test` reports a cached pass when the only change is a file outside the module, the output of another program, the clock, the time zone, the network, or the environment read with `os.Environ`. The tool runs those tests every time.
 
 ## False passes in my tool
 
-- **`//line` directives.** Code generators such as goyacc write them. They renumber the lines of a file, so the tool did not connect a changed function with its test. Both `select` and `slice` passed a broken program. Fixed, and now a probe.
+Found by a probe, then fixed:
 
-Found by reading the code and closed before a probe could hit them: `GOFLAGS=-overlay` (it reads files the tool does not hash) and `var _ = f()` (it runs code when a package loads).
+- **`//line` directives** (`select`, `slice`). Code generators such as goyacc write them. They renumber the lines of a file, so the tool did not connect a changed function with its test.
+- **A dot import of `time`** (`record`). `Now()` did not look like a use of the clock.
+- **The `TZ` variable** (`record`). The `time` package reads it without writing it to Go's test log.
+
+Found by reading the code and closed before a probe could hit them: `GOFLAGS=-overlay` and `var _ = f()`.
 
 One more bug gave a false failure: `slice` removed a function that a method still called. It no longer cuts files that have methods.
 
@@ -85,6 +99,53 @@ The Rust and TypeScript probes give the same false passes as before.
 
 3 of 156 tests are provable, and all four projects would run everything anyway.
 
+## Record mode: watch what the tests do
+
+Reading the code proved almost nothing on real projects, so the second mode watches instead. It runs each test package once with Go's coverage tool and notes which functions ran. Later it skips the package while every edit is inside a function that did not run.
+
+The unit is a whole test package, run as `go test` runs it. So package variables, closures, interfaces and `t.Run` need no analysis.
+
+A package runs every time when a second run could give another result: it uses the clock, randomness, goroutines, `t.Parallel`, the network or another program, reads a file outside the module, or uses a library nobody checked. Go's own test log shows which files and environment variables a test read. On macOS the tests run with outside network access blocked. A package that fails that way runs again with the network, and is then never skipped.
+
+### Replay of real commits
+
+`python3 bench/replay.py` goes through a library's history. Plain `go test` and record mode each keep their own build cache, and `go test -count=1` then says what the right verdict was. The first commit only warms the caches.
+
+| | golang.org/x/mod | google/go-cmp |
+| --- | ---: | ---: |
+| Commits compared | 60 | 40 |
+| Wrong verdicts, record mode | 0 | 0 |
+| Tests run by `go test` | 2,470 | 171 |
+| Tests run by record mode | 5,821 | 415 |
+| Commits where record ran fewer tests | 0 | 0 |
+| Total time, `go test` | 641 s | 34 s |
+| Total time, record mode | 839 s | 65 s |
+| Median time per commit, `go test` | 7.9 s | 1.0 s |
+| Median time per commit, record mode | 10.7 s | 1.8 s |
+
+**Record mode does not beat plain `go test`.** It ran more tests on almost every commit and took longer in total.
+
+- Go's cache already skips a lot, and it reuses results that use randomness or goroutines. Record mode refuses to, and in these libraries that is a large share of the packages: `math/rand`, `t.Parallel`, `go` statements, key generation.
+- It runs everything when `go.mod`, test data or any other non-Go file changes, even a CI config. Go reruns only what read them.
+- Only 7 of the 60 x/mod commits pass today. At the one older commit I checked, tests that fetch from live servers no longer pass. On those 7, `go test` ran 96 tests and record mode 673.
+
+### Is it the idea or the rules?
+
+I replayed the same commits with the repeatability rules switched off. This is unsafe and only a measurement: it was a one-line change in a throwaway build.
+
+| Commits that change only Go files, rules off | golang.org/x/mod | google/go-cmp |
+| --- | ---: | ---: |
+| Commits | 30 | 18 |
+| Tests run by `go test` | 1,270 | 85 |
+| Tests run by record mode | 1,504 | 111 |
+| Record ran fewer / the same / more | 0 / 24 / 6 | 2 / 9 / 7 |
+
+Even then it mostly runs what Go runs. A changed function is usually run by the tests of its own package, and Go already skips the packages that do not depend on it. Function-level records only add something when a package depends on a file but never calls the changed function, which happened rarely here.
+
+Part of the "more" comes from my rules: a changed test file also reruns packages that import that directory, which Go does not need to do. So this is not a strict upper limit.
+
+Finer records, per test instead of per package, are the obvious next step. They bring back the problem that one test can depend on what another left behind.
+
 ## What got in the way
 
 | Go feature | Why it blocks a proof |
@@ -100,9 +161,10 @@ The Rust and TypeScript probes give the same false passes as before.
 
 | Part | Lines |
 | --- | ---: |
-| Go tool (`gotool/main.go` and `slice.go`) | 924 |
+| Go tool, reading the code (`gotool/main.go` and `slice.go`) | 939 |
+| Go tool, record mode (`gotool/record.go`) | 599 |
 | Rust tool (`src/main.rs`), for Rust and TypeScript | 298 |
-| Go probes (`bench/probes_go.py`) | about 300 |
+| Go probes (`bench/probes_go.py`) | 379 |
 
 The first version of the Go tool passed the benchmark quickly. Most of the work is the list of ways to be wrong. A tool that is useful on real code would need to:
 
@@ -118,6 +180,10 @@ Each of these makes the tool prove more, and each is a new place for a false pas
 - It trusts the Go installation and the module cache.
 - It cannot see behavior that Go leaves unspecified, timeouts or memory limits.
 - `slice` does not compile the functions it removes. It type-checks them.
+- Record mode does not see random map order, `sync.Pool` or anything else that can make a second run take another path without using the things listed above.
+- Record mode trusts a short hand-written list of standard library and third party packages.
+- Record mode was not timed on the generated 10k and 100k programs.
+- The replay ran on a laptop on battery, one side after the other. Treat small time differences as noise. Raw numbers are in [data/replay](data/replay).
 - It has no unit tests. The benchmark loop and the probes are its checks.
 - The Go tool compares with the last passing state. The Rust tool compares with the first one.
 

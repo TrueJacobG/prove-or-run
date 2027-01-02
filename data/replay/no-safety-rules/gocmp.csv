@@ -1,0 +1,42 @@
+commit,files,tests,native_ms,native_tests,native_ok,record_ms,record_tests,record_ok,truth_ok,reason
+248ccfffa4,cmp/compare_test.go cmp/example_test.go,11,4415,11,1,11392,11,1,1,no record for this toolchain and settings
+290a6a2396,cmp/report_slices.go,11,1196,7,1,2789,2,1,1,ran cmp/report_slices.go:cleanupSurroundingIdentical#1
+402949e813,cmp/compare_test.go cmp/report_reflect.go cmp/testdata/diffs,11,1433,7,1,3506,11,1,1,cmp/testdata/diffs changed
+395a0ac549,cmp/compare_test.go cmp/testdata/diffs,11,1294,2,1,2743,11,1,1,cmp/testdata/diffs changed
+3ee52c8a56,cmp/cmpopts/equate.go cmp/compare_test.go cmp/path.go,11,2215,2,1,3107,7,1,1,changed outside function bodies in cmp; ran cmp/cmpopts/equate.go:timeApproximator.compare#1
+9094ef9afa,README.md,11,134,0,1,1031,11,1,1,README.md changed
+f1773ad7bd,cmp/internal/value/name.go cmp/internal/value/name_test.go cmp/testdata/diffs,11,1502,7,1,2508,11,1,1,cmp/testdata/diffs changed
+6faefd0594,cmp/compare_test.go cmp/report_slices.go cmp/testdata/diffs,11,1288,7,1,2437,11,1,1,cmp/testdata/diffs changed
+f59cd61478,.github/workflows/test.yml go.mod,11,2249,2,1,2639,11,1,1,.github/workflows/test.yml changed
+3242228551,cmp/compare.go cmp/compare_test.go cmp/internal/flags/toolchain_legacy.go cmp/internal/flags/toolchain_recent.go,11,1706,7,1,3249,10,1,1,changed outside function bodies in cmp; changed outside function bodies in cmp/internal/flags
+039e37cba1,.github/workflows/test.yml cmp/cmpopts/errors_go113.go cmp/cmpopts/errors_xerrors.go cmp/export_panic.go cmp/export_unsafe.go cmp/internal/diff/debug_disable.go cmp/internal/diff/debug_enable.go cmp/internal/value/pointer_purego.go cmp/internal/value/pointer_unsafe.go,11,1873,7,1,3379,11,1,1,.github/workflows/test.yml changed
+79433ace28,.github/workflows/test.yml,11,249,0,1,1434,11,1,1,.github/workflows/test.yml changed
+4664e24d52,cmp/compare.go cmp/compare_test.go cmp/report_reflect.go cmp/testdata/diffs,11,2071,7,1,3015,11,1,1,cmp/testdata/diffs changed
+71220fc3ca,cmp/cmpopts/example_test.go cmp/compare_test.go cmp/example_test.go cmp/report_compare.go cmp/report_reflect.go cmp/testdata/diffs,11,1627,7,1,5006,11,1,1,cmp/testdata/diffs changed
+63c2960be6,.github/workflows/test.yml cmp/cmpopts/errors_xerrors.go cmp/cmpopts/util_test.go go.mod go.sum,11,779,4,1,1161,11,1,1,.github/workflows/test.yml changed
+f144a35ed4,cmp/cmpopts/equate.go cmp/cmpopts/errors_go113.go go.mod,11,1503,4,1,3501,11,1,1,go.mod changed
+a53d7e09b0,cmp/internal/value/zero.go cmp/internal/value/zero_test.go cmp/report_compare.go cmp/report_reflect.go,10,1749,6,1,6347,6,1,1,changed outside function bodies in cmp; ran cmp/report_reflect.go:formatOptions.FormatValue#1
+14ad8a02f3,cmp/cmpopts/equate.go cmp/cmpopts/sort.go cmp/cmpopts/struct_filter.go cmp/cmpopts/xform.go cmp/compare.go cmp/compare_test.go cmp/internal/diff/diff.go cmp/options.go cmp/path.go cmp/report_slices.go cmp/report_text.go,10,2932,9,1,3968,9,1,1,changed outside function bodies in cmp/cmpopts; changed outside function bodies in cmp/internal/diff
+5dac6aa44b,cmp/options.go,10,654,0,1,2646,6,1,1,changed outside function bodies in cmp
+f36a68d19a,cmp/compare.go cmp/report_compare.go cmp/report_reflect.go cmp/report_slices.go,10,1351,6,1,3403,6,1,1,ran cmp/compare.go:rootStep#1; ran cmp/report_compare.go:formatOptions.FormatDiff#1; ran cmp/report_slices.go:formatOptions.FormatDiffSlice#1
+6606d4d51e,cmp/path.go,10,1405,6,1,2433,4,1,1,ran cmp/path.go:TypeAssertion.String#1
+377d28384c,.github/workflows/test.yml cmp/cmpopts/util_test.go,10,397,0,1,1906,10,1,1,.github/workflows/test.yml changed
+a97318bf65,cmp/compare_test.go cmp/report_slices.go cmp/testdata/diffs,10,1593,6,1,2915,10,1,1,cmp/testdata/diffs changed
+571a56ba78,cmp/export.go cmp/export_panic.go cmp/internal/value/pointer.go cmp/internal/value/pointer_purego.go cmp/options.go cmp/report_reflect.go,10,2096,6,1,3390,6,1,1,changed outside function bodies in cmp; ran cmp/report_reflect.go:formatOptions.FormatValue#1
+3bb304a854,.github/workflows/test.yml,10,277,0,1,1676,10,1,1,.github/workflows/test.yml changed
+8cea5de50d,.github/workflows/test.yml,10,267,0,1,1114,10,1,1,.github/workflows/test.yml changed
+8a3e8dd745,.github/workflows/test.yml,10,211,0,1,1222,10,1,1,.github/workflows/test.yml changed
+e250a55e91,cmp/cmpopts/equate.go cmp/cmpopts/ignore.go cmp/cmpopts/sort.go cmp/cmpopts/xform.go cmp/compare.go cmp/example_test.go cmp/options.go cmp/path.go,10,1731,6,1,4597,6,1,1,changed outside function bodies in cmp; changed outside function bodies in cmp/cmpopts
+c3ad8435e7,.github/workflows/test.yml cmp/cmpopts/equate.go cmp/cmpopts/util_test.go cmp/options.go,10,2129,6,1,3290,10,1,1,.github/workflows/test.yml changed
+391980c4b2,.github/workflows/test.yml cmp/cmpopts/sort.go cmp/cmpopts/util_test.go cmp/internal/function/func.go go.mod,10,7324,10,1,3495,10,1,1,.github/workflows/test.yml changed
+4dd3d63d69,cmp/cmpopts/example_test.go cmp/example_test.go,10,1126,4,1,3232,6,1,1,changed outside function bodies in cmp
+9b12f366a9,cmp/options.go,10,1516,6,1,2937,6,1,1,ran cmp/options.go:validator.apply#1
+8b25e2f7a4,.gitattributes,10,112,0,1,4123,10,1,1,.gitattributes changed
+34c9473539,cmp/compare_test.go,10,1192,2,1,3783,6,1,1,changed outside function bodies in cmp
+b133f1f193,cmp/cmpopts/equate.go cmp/cmpopts/example_test.go cmp/cmpopts/ignore.go cmp/cmpopts/sort.go cmp/cmpopts/struct_filter.go cmp/cmpopts/util_test.go cmp/cmpopts/xform.go cmp/compare.go cmp/compare_test.go cmp/example_test.go cmp/internal/function/func_test.go cmp/internal/teststructs/project1.go cmp/internal/value/name.go cmp/internal/value/name_test.go cmp/internal/value/sort_test.go cmp/options.go cmp/options_test.go cmp/report_reflect.go cmp/report_text.go,10,2947,0,1,4879,7,1,1,changed outside function bodies in cmp; changed outside function bodies in cmp/internal/function; changed outside function bodies in cmp/internal/teststructs
+199ece66ef,.github/workflows/test.yml,10,709,0,1,3937,10,1,1,.github/workflows/test.yml changed
+8b52b952d4,cmp/compare_test.go go.mod,10,1629,10,1,3925,10,1,1,go.mod changed
+cb6e62ef52,cmp/internal/function/func.go cmp/options.go,10,3916,7,1,5734,7,1,1,changed outside function bodies in cmp; changed outside function bodies in cmp/internal/function
+34ea041a09,cmp/cmpopts/equate.go cmp/compare.go cmp/internal/value/name.go,10,2908,6,1,4243,6,1,1,ran cmp/internal/value/name.go:appendTypeName#1
+5deca1c7da,cmp/cmpopts/equate.go cmp/cmpopts/util_test.go,10,1568,4,1,4088,4,1,1,changed outside function bodies in cmp/cmpopts
+d48f6b5daa,cmp/internal/function/func_test.go,10,743,1,1,2247,7,1,1,changed outside function bodies in cmp/internal/function
