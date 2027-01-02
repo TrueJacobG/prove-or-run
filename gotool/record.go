@@ -31,6 +31,8 @@ type Record struct {
 	Env      map[string]string // environment variables it read
 }
 
+const networkOnly = "needs the network"
+
 // Outbound network is blocked; loopback stays open because httptest needs it.
 const sandbox = `(version 1)(allow default)(deny network*)(allow network* (local ip "localhost:*"))(allow network* (remote ip "localhost:*"))`
 
@@ -197,7 +199,7 @@ func compare(old, new map[string][]byte) edits {
 // Standard packages whose results depend only on their arguments.
 var steadyStd = map[string]bool{
 	"bufio": true, "bytes": true, "cmp": true, "container/heap": true, "container/list": true, "context": true,
-	"crypto/md5": true, "crypto/sha1": true, "crypto/sha256": true, "crypto/sha512": true, "encoding": true,
+	"crypto/ed25519": true, "crypto/md5": true, "crypto/sha1": true, "crypto/sha256": true, "crypto/sha512": true, "encoding": true,
 	"encoding/base64": true, "encoding/binary": true, "encoding/hex": true, "encoding/json": true, "encoding/pem": true,
 	"encoding/xml": true, "errors": true, "flag": true, "fmt": true, "go/ast": true, "go/build/constraint": true,
 	"go/constant": true, "go/format": true, "go/parser": true, "go/printer": true, "go/scanner": true,
@@ -214,9 +216,11 @@ var steadyStd = map[string]bool{
 // Parts of packages that are otherwise steady or watched.
 var unsteadyNames = map[string]map[string]bool{
 	"time":    {"Now": true, "Since": true, "Until": true, "Sleep": true, "After": true, "AfterFunc": true, "Tick": true, "NewTimer": true, "NewTicker": true},
-	"os":      {"Args": true, "Environ": true, "Executable": true, "Getpid": true, "Getppid": true, "Hostname": true, "StartProcess": true, "FindProcess": true, "Pipe": true, "Stdin": true},
+	"os":      {"Environ": true, "Executable": true, "Getpid": true, "Getppid": true, "Hostname": true, "StartProcess": true, "FindProcess": true, "Pipe": true, "Stdin": true},
 	"context": {"WithTimeout": true, "WithDeadline": true},
 	"testing": {"AllocsPerRun": true, "Benchmark": true},
+	// Signing is deterministic; making a key is not.
+	"crypto/ed25519": {"GenerateKey": true},
 }
 
 // unsteady looks for sources of a different result in one piece of code.
@@ -405,7 +409,7 @@ type result struct {
 	ok     bool
 }
 
-func runRecorded(t testPkg, module, coverpkg string, files map[string][]byte, names map[string]string) result {
+func runRecorded(t testPkg, module, coverpkg string, files map[string][]byte, names map[string]string, needsNetwork bool) result {
 	work, err := os.MkdirTemp("", "prove-or-run-record-")
 	if err != nil {
 		return result{output: []byte(err.Error())}
@@ -420,14 +424,23 @@ func runRecorded(t testPkg, module, coverpkg string, files map[string][]byte, na
 		tmp = real
 	}
 	profile, log := filepath.Join(work, "cover"), filepath.Join(work, "testlog")
-	args := []string{"go", "test", "-count=1", "-covermode=atomic", "-coverprofile=" + profile, "-coverpkg=" + coverpkg,
+	command := []string{"go", "test", "-count=1", "-covermode=atomic", "-coverprofile=" + profile, "-coverpkg=" + coverpkg,
 		"./" + filepath.ToSlash(t.dir), "-args", "-test.testlogfile=" + log}
-	if runtime.GOOS == "darwin" {
-		args = append([]string{"sandbox-exec", "-p", sandbox}, args...)
+	run := func(args []string) ([]byte, error) {
+		cmd := exec.Command(args[0], args[1:]...)
+		cmd.Env = append(os.Environ(), "TMPDIR="+tmp)
+		return cmd.CombinedOutput()
 	}
-	cmd := exec.Command(args[0], args[1:]...)
-	cmd.Env = append(os.Environ(), "TMPDIR="+tmp)
-	out, err := cmd.CombinedOutput()
+	var out []byte
+	if runtime.GOOS == "darwin" && !needsNetwork {
+		if out, err = run(append([]string{"sandbox-exec", "-p", sandbox}, command...)); err != nil {
+			// A test that only passes with the network can never be skipped.
+			needsNetwork = true
+			out, err = run(command)
+		}
+	} else {
+		out, err = run(command)
+	}
 	if err != nil {
 		return result{output: out}
 	}
@@ -438,6 +451,9 @@ func runRecorded(t testPkg, module, coverpkg string, files map[string][]byte, na
 	env, impure := watch(log, t.dir, tmp)
 	if why := impurity(t, ran, files, module, names); why != "" {
 		impure = why
+	}
+	if needsNetwork {
+		impure = networkOnly
 	}
 	return result{record: Record{Executed: ran, Impure: impure, Env: env}, output: out, ok: true}
 }
@@ -451,7 +467,7 @@ func countTests(dir string, files map[string][]byte) (n int) {
 		}
 		_, funcs, _ := functions(name, src)
 		for _, f := range funcs {
-			if f.node.Recv == nil && testName.MatchString(f.node.Name.Name) {
+			if f.node.Recv == nil && testName.MatchString(f.node.Name.Name) && strings.HasPrefix(f.node.Name.Name, "Test") {
 				n++
 			}
 		}
@@ -535,13 +551,15 @@ func runRecord(envHash string, env map[string]string, files map[string][]byte, s
 			}
 		}
 	}
-	good := true
 	if len(vet) > 0 {
 		cmd := exec.Command("go", append(append([]string{"vet"}, testVet...), pkgArgs(vet)...)...)
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-		good = cmd.Run() == nil
+		if cmd.Run() != nil {
+			return 1
+		}
 	}
 
+	good := true
 	var lock sync.Mutex
 	var group sync.WaitGroup
 	slots := make(chan struct{}, max(1, runtime.NumCPU()/2))
@@ -551,19 +569,19 @@ func runRecord(envHash string, env map[string]string, files map[string][]byte, s
 		slots <- struct{}{}
 		go func() {
 			defer group.Done()
-			r := runRecorded(t, module, coverpkg, files, names)
+			r := runRecorded(t, module, coverpkg, files, names, state.Records[t.dir].Impure == networkOnly)
 			lock.Lock()
 			defer lock.Unlock()
 			os.Stdout.Write(r.output)
 			good = good && r.ok
-			records[t.dir] = r.record
+			// A package that failed gets no record, so it runs again next time.
+			if r.ok {
+				records[t.dir] = r.record
+			}
 			<-slots
 		}()
 	}
 	group.Wait()
-	if !good {
-		return 1
-	}
 	for _, dir := range sortedKeys(records) {
 		if why := records[dir].Impure; why != "" {
 			fmt.Printf("always %s: %s\n", dir, why)
@@ -573,6 +591,9 @@ func runRecord(envHash string, env map[string]string, files map[string][]byte, s
 	if err == nil && treeHash(envHash, after) == treeHash(envHash, files) {
 		state.Env, state.Files, state.Records = envHash, files, records
 		save(state)
+	}
+	if !good {
+		return 1
 	}
 	return 0
 }
