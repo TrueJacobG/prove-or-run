@@ -41,11 +41,12 @@ type State struct {
 	Global  string              // why this module can never be narrowed, or ""
 	Module  string
 	Passed  map[string][]Test // passing tree hash -> tests that must run even then
+	Records map[string]Record // record mode: test package dir -> what it ran
 }
 
 func main() {
-	if len(os.Args) != 2 || !slices.Contains([]string{"select", "slice", "report"}, os.Args[1]) {
-		fmt.Fprintln(os.Stderr, "usage: prove-or-run-go select|slice|report")
+	if len(os.Args) != 2 || !slices.Contains([]string{"select", "slice", "record", "report"}, os.Args[1]) {
+		fmt.Fprintln(os.Stderr, "usage: prove-or-run-go select|slice|record|report")
 		os.Exit(2)
 	}
 	os.Exit(run(os.Args[1]))
@@ -97,6 +98,8 @@ func environment() (string, map[string]string, error) {
 	for _, k := range sortedKeys(env) {
 		fmt.Fprintf(h, "%s=%q\n", k, env[k])
 	}
+	// The time package reads TZ without telling go's test log.
+	fmt.Fprintf(h, "TZ=%q\n", os.Getenv("TZ"))
 	vars := os.Environ()
 	sort.Strings(vars)
 	for _, v := range vars {
@@ -129,17 +132,16 @@ func ignoredDir(dir string) bool {
 
 var testName = regexp.MustCompile(`^(Test|Example|Fuzz)($|[^a-z])`)
 
-// inspectModule finds reasons to never narrow, and the import graph between packages.
-func inspectModule(files map[string][]byte, env map[string]string) (reason, module string, imports map[string][]string) {
-	imports = map[string][]string{}
+// outsideInputs reads the module path, and finds inputs that are not files under this directory.
+func outsideInputs(files map[string][]byte, env map[string]string) (module, why string) {
 	// Flags such as -overlay, -modfile or -toolexec pull in files this tool does not hash.
 	for _, flag := range strings.Fields(env["GOFLAGS"]) {
 		if !strings.HasPrefix(flag, "-tags=") && flag != "-race" {
-			return "GOFLAGS has " + flag, "", imports
+			return "", "GOFLAGS has " + flag
 		}
 	}
 	if env["GOWORK"] != "" {
-		return "a go.work file is in use", "", imports
+		return "", "a go.work file is in use"
 	}
 	for _, line := range strings.Split(string(files["go.mod"]), "\n") {
 		f := strings.Fields(line)
@@ -147,8 +149,18 @@ func inspectModule(files map[string][]byte, env map[string]string) (reason, modu
 			module = strings.Trim(f[1], `"`)
 		}
 		if i := slices.Index(f, "=>"); i >= 0 && i+1 < len(f) && (strings.HasPrefix(f[i+1], ".") || strings.HasPrefix(f[i+1], "/")) {
-			return "go.mod replaces a module with a local directory", module, imports
+			return module, "go.mod replaces a module with a local directory"
 		}
+	}
+	return module, ""
+}
+
+// inspectModule finds reasons to never narrow, and the import graph between packages.
+func inspectModule(files map[string][]byte, env map[string]string) (reason, module string, imports map[string][]string) {
+	imports = map[string][]string{}
+	module, why := outsideInputs(files, env)
+	if why != "" {
+		return why, module, imports
 	}
 	if module == "" {
 		return "no go.mod here", "", imports
@@ -664,6 +676,9 @@ func run(mode string) int {
 		save(state)
 	}
 
+	if mode == "record" {
+		return runRecord(envHash, env, files, state)
+	}
 	if mode != "report" {
 		if unproven, hit := state.Passed[hash]; hit && state.Global == "" {
 			// This tree passed before, so it is the one to compare the next edit with.
