@@ -1,12 +1,14 @@
 # Go results
 
+**Status: paused (January 2027), with no improvement for Go on real code.**
+
 Go was added to the same experiment: the same generated program (10,000 and 100,000 functions), the same model checksum and the same edits. All four languages were timed again in one run. The [first results](RESULTS.md) are unchanged.
 
 ## Short answer
 
-A second mode records what each test package really runs, and was replayed over 100 real commits. It never gave a wrong verdict, and **it does not beat plain `go test`**. For Go, the built-in package cache is already hard to improve on. See [record mode](#record-mode-watch-what-the-tests-do).
-
 **On the generated program, plain `go test` is already faster than Blood at 100,000 functions**, with no tool at all. On real Go code, my tool can prove almost nothing, so it runs almost everything.
+
+A second mode records what each test package really runs, and was replayed over 100 real commits. It never gave a wrong verdict, and **it does not beat plain `go test`**. For Go, the built-in package cache is already hard to improve on. See [record mode](#record-mode-watch-what-the-tests-do).
 
 Time from saving a one-line edit to the test result:
 
